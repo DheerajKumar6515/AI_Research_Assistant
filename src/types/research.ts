@@ -5,7 +5,7 @@
  */
 
 export interface Source {
-  id: number;
+  id?: number;
   title: string;
   url: string;
   snippet?: string;
@@ -33,6 +33,7 @@ export interface ExampleQuestion {
 }
 
 export interface ResearchSource {
+  id?:number,
   title: string;
   url: string;
 }

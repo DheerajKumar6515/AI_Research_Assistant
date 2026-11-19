@@ -1,7 +1,26 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { researchModel } from "./model";
-import {RESEARCH_SYSTEM_PROMPT} from './prompts'
+import { normalModel, webSearchModel } from "@/lib/ai/model";
+import {RESEARCH_SYSTEM_PROMPT,SEARCH_PROMPT} from './prompts'
 import type {ResearchSource,ResearchData} from '@/types/research'
+
+//Image input type
+type ImageInput={
+  base64: string;
+  mimeType: string;
+}
+
+// Content blocks for Gemini
+type MessageContentBlock =
+  | {
+      type: "text";
+      text: string;
+    }
+  | {
+      type: "image_url";
+      image_url: {
+        url: string;
+      };
+    };
 
 
 //extract text and source metadata from gemini response
@@ -56,11 +75,40 @@ function extractResearchData(response: any): ResearchData {
 
 // Main research function.
 export async function performResearch(
-  userQuery: string
+  userQuery: string,
+  searchWeb:boolean,
+  file?:string | null,
+  image?:ImageInput
 ): Promise<ResearchData> {
-  const response = await researchModel.invoke([
-    new SystemMessage(RESEARCH_SYSTEM_PROMPT),
-    new HumanMessage(userQuery)
+
+   // Select model based on user preference
+  const selectedModel = searchWeb
+    ? webSearchModel
+    : normalModel;
+
+    const messageContent:MessageContentBlock[] = [
+  {
+    type: "text" as const,
+    text: `${userQuery} ${file ? `\n\nDocument content:\n${file}` : ""}`,
+  },
+];
+
+// Add image if available
+if (image) {
+  messageContent.push({
+    type: "image_url" as const,
+    image_url: {
+      url: `data:${image.mimeType};base64,${image.base64}`,
+    },
+  });
+}
+
+  const response = await selectedModel.invoke([  
+    new SystemMessage(
+      searchWeb ?  RESEARCH_SYSTEM_PROMPT : SEARCH_PROMPT,
+     ),
+     new HumanMessage(messageContent)
+    // new HumanMessage(`${userQuery} ${file ? `Uploaded Document Content:${file}`:"No document was uploaded."}`)
   ]);
 
   return extractResearchData(response);

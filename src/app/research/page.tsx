@@ -1,28 +1,25 @@
 "use client";
 import Split from "react-split";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { SearchInput } from "@/components/research/SearchInput";
 import { SuggestedPrompts } from "@/components/research/SuggestedPrompts";
-import { ResearchReport } from "@/components/research/ResearchReport";
 import { SourcesPanel } from "@/components/research/SourcesPanel";
+import { mockSuggestedPrompts, mockExampleQuestions } from "@/lib/mock-data";
 import {
-  mockSuggestedPrompts,
-  mockExampleQuestions,
-  mockRecentSearches,
-  generateMockResearch,
-} from "@/lib/mock-data";
-import { ResearchResult } from "@/types/research";
+  useRecentSearchStore,
+  type RecentSearchItem,
+} from "@/store/recent-search-store";
+import { ResearchApiResponse } from "@/types/research";
 import SuggestedCard from "@/components/research/SuggestedCard";
+import { toast } from "react-toastify";
 
 export default function research() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [recentSearches, setRecentSearches] =
-    useState<string[]>(mockRecentSearches);
-  const [currentResearch, setCurrentResearch] = useState<ResearchResult | null>(
-    null,
-  );
+  const { addRecentSearch } = useRecentSearchStore();
+  const [currentResearch, setCurrentResearch] =
+    useState<ResearchApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
@@ -40,21 +37,67 @@ export default function research() {
   };
 
   // Handle user executing a search query
-  const handleSearch = (query: string) => {
+  const handleSearch = async (
+    query: string,
+    file: File | null,
+    searchWeb: boolean,
+  ) => {
     setIsLoading(true);
-    // Simulate API latency
-    setTimeout(() => {
-      const result = generateMockResearch(query);
-      setCurrentResearch(result);
 
-      // Prepend to recent searches if not already present
-      setRecentSearches((prev) => {
-        if (prev.includes(query)) return prev;
-        return [query, ...prev.slice(0, 5)];
+    const formData = new FormData();
+
+    formData.append("query", query);
+    formData.append("searchWeb", String(searchWeb));
+
+    if (file) {
+      formData.append("file", file);
+    }
+
+    try {
+      const response = await fetch("/api/research", {
+        method: "POST",
+        body: formData,
       });
 
+      const result: ResearchApiResponse = await response.json();
+
+      // Handle API errors
+      if (response.status === 429) {
+        toast.error(
+          "You've reached the API usage limit. Please try again later.",
+        );
+        return;
+      }
+
+      if (response.status === 413) {
+        toast.error("File size must be less than 10MB.");
+        return;
+      }
+
+      if (!response.ok || !result.success || !result.data) {
+        toast.error(result.message || "Unable to complete your research.");
+        return;
+      }
+
+      // Save successful research result
+      setCurrentResearch(result);
+
+      // Update recent searches
+      addRecentSearch(query, result.data);
+    } catch (error) {
+      console.error("Fetch error:", error);
+      toast.error("Something went wrong. Please try again.");
+    } finally {
       setIsLoading(false);
-    }, 600);
+    }
+  };
+
+  //Restore search data
+  const handleSelectRecentSearch = (search: RecentSearchItem) => {
+    setCurrentResearch({
+      success: true,
+      data: search.data,
+    });
   };
 
   // Reset view for "New Chat"
@@ -62,12 +105,12 @@ export default function research() {
     setCurrentResearch(null);
   };
 
+  console.log("CurrentResearch :",currentResearch)
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-gray-100 transition-colors duration-200">
       <Sidebar
-        recentSearches={recentSearches}
-        onSelectSearch={handleSearch}
+        onSelectSearch={handleSelectRecentSearch}
         onNewChat={handleNewChat}
         isSidebarOpen={isSidebarOpen}
       />
@@ -80,87 +123,41 @@ export default function research() {
           setIsSidebarOpen={setIsSidebarOpen}
         />
 
-        <Split className="split"
-         minSize={300}
+        <Split
+          className="split"
+          minSize={300}
           direction="horizontal"
-        sizes={[90, 10]}
-          gutterSize={5} 
-          gutterAlign="end">
+          sizes={[90, 10]}
+          gutterSize={5}
+          gutterAlign="end"
+        >
           <main className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 space-y-8">
-              <div className="space-y-6 pt-4">
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                    Good morning, Dheeraj <span className="text-2xl">👋</span>
-                  </h2>
-                  <p className="text-[13px] font-sans font-medium text-slate-600 dark:text-gray-400 mt-1">
-                    Ask anything, and I&apos;ll search the web to give you the
-                    most accurate and up-to-date information.
-                  </p>
-                </div>
-
-                <SuggestedCard
-                  prompts={mockSuggestedPrompts}
-                  onSelectQuery={handleSearch}
-                />
-
-                <SearchInput onSearch={handleSearch} isLoading={isLoading} />
-
-                <SuggestedPrompts
-                  exampleQuestions={mockExampleQuestions}
-                  onSelectQuery={handleSearch}
-                />
-              </div>
-
-            {/* {isLoading && (
-              <div className="flex flex-col items-center justify-center py-24 space-y-4">
-                <div className="w-12 h-12 rounded-full border-4 border-indigo-500/20 border-t-indigo-500 animate-spin" />
-                <p className="text-sm font-medium text-slate-600 dark:text-gray-400 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-indigo-500 dark:text-indigo-400 animate-pulse" />
-                  Searching web and synthesizing research report...
+            <div className="space-y-6 pt-4">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                  Good morning, Dheeraj <span className="text-2xl">👋</span>
+                </h2>
+                <p className="text-[13px] font-sans font-medium text-slate-600 dark:text-gray-400 mt-1">
+                  Ask anything, and I&apos;ll search the web to give you the
+                  most accurate and up-to-date information.
                 </p>
               </div>
-            )} */}
-{/* 
-            {currentResearch && !isLoading && (
-              <div className="space-y-6 pt-2">
-                <div className="flex items-center justify-between">
-                  <button
-                    onClick={handleNewChat}
-                    className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-                  >
-                    ← Back to New Search
-                  </button>
-                </div>
 
-                <SearchInput onSearch={handleSearch} isLoading={isLoading} />
-                <ResearchReport result={currentResearch} />
-              </div>
-            )} */}
+              <SuggestedCard
+                prompts={mockSuggestedPrompts}
+                onSelectQuery={handleSearch}
+              />
+
+              <SearchInput onSearch={handleSearch} isLoading={isLoading} />
+
+              <SuggestedPrompts
+                exampleQuestions={mockExampleQuestions}
+                onSelectQuery={handleSearch}
+              />
+            </div>
           </main>
 
-          <SourcesPanel
-            sources={
-              currentResearch
-                ? currentResearch.sources
-                : [
-                    {
-                      id: 1,
-                      title: "Google DeepMind - AI Agent Report 2026",
-                      url: "https://deepmind.google/research/ai-agents-2026",
-                    },
-                    {
-                      id: 2,
-                      title: "TechCrunch - The Future of AI Agents",
-                      url: "https://techcrunch.com/ai-agents-2026",
-                    },
-                    {
-                      id: 3,
-                      title: "Stanford HAI - AI Index 2026",
-                      url: "https://hai.stanford.edu/ai-index-2026",
-                    },
-                  ]
-            }
-          />
+          <SourcesPanel currentResearch={currentResearch} />
         </Split>
       </div>
     </div>

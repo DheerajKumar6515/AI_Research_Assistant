@@ -1,5 +1,5 @@
 "use client"
-import React,{useState} from 'react';
+import {useRecentSearchStore, type RecentSearchItem} from '@/store/recent-search-store'
 import { 
   Plus, 
   Home, 
@@ -7,22 +7,24 @@ import {
   Bookmark, 
   Settings, 
   Clock, 
-  Globe 
+  Globe, 
+  Trash2
 } from 'lucide-react';
 
+
 interface SidebarProps {
-  recentSearches: string[];
-  onSelectSearch: (query: string) => void;
+  onSelectSearch: (search: RecentSearchItem) => void;
   onNewChat: () => void;
-  isSidebarOpen:boolean
+  isSidebarOpen: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  recentSearches,
   onSelectSearch,
   onNewChat,
   isSidebarOpen
 }) => {
+  const {recentSearches,clearRecentSearches}= useRecentSearchStore();
+
   return (
     <aside className={` ${isSidebarOpen ? "w-64" : "hidden"} bg-[#0d1322] border-r border-gray-800 flex flex-col h-screen select-none shrink-0 light:bg-red-500 transition-all duration-300`}>
       {/* App Brand Header */}
@@ -72,20 +74,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Recent Searches List */}
       <div className="flex-1 overflow-y-auto px-4 py-3 mt-2 border-t border-gray-800/60">
+      <div className='flex items-center justify-between'>
         <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5 px-1">
           Recent Searches
         </h3>
+
+        {recentSearches.length > 0 && (
+      <button
+        onClick={clearRecentSearches}
+        className="text-gray-400 hover:text-red-400 transition-colors cursor-pointer"
+        title="Clear history"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+      </button>
+    )}
+      </div>  
+
         <div className="space-y-1">
-          {recentSearches.map((search, idx) => (
+
+          {recentSearches.length > 0 ? (
+          recentSearches.map((search, idx) => (
             <button
-              key={idx}
+              key={search.id}
               onClick={() => onSelectSearch(search)}
               className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-gray-300 hover:bg-gray-800/50 hover:text-white transition-colors truncate group cursor-pointer"
             >
               <Clock className="w-3.5 h-3.5 text-gray-200 group-hover:text-indigo-400 shrink-0" />
-              <span className="truncate">{search}</span>
+              <span className="truncate">{search.query}</span>
             </button>
-          ))}
+          ))):( <p className="text-xs text-gray-500 px-2 py-3 text-center">
+        No recent searches yet.
+      </p>)}
+
         </div>
       </div>
 

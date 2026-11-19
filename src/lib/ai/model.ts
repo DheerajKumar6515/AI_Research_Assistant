@@ -1,8 +1,16 @@
-import { ChatGoogle } from "@langchain/google";
+import {ChatGoogle } from "@langchain/google";
 
-//Initialize Gemini model
-export const researchModel = new ChatGoogle("gemini-3.8-flash").bindTools([
-    {
-        googleSearch:{},
-    }
-])
+const modelConfig = {
+  model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  temperature: 0,
+};
+
+// Normal Gemini model - without Google Search
+export const normalModel = new ChatGoogle(modelConfig);
+
+// Gemini model - with Google Search
+export const webSearchModel = new ChatGoogle(modelConfig).bindTools([
+  {
+    googleSearch: {},
+  },
+]);

@@ -3,7 +3,7 @@ import { SuggestedPrompt, ExampleQuestion } from '@/types/research';
 
 interface SuggestedPromptsProps {
   exampleQuestions: ExampleQuestion[];
-  onSelectQuery: (query: string) => void;
+  onSelectQuery: (query: string,file:File | null,searchWeb:boolean) => void;
 }
 
 export const SuggestedPrompts: React.FC<SuggestedPromptsProps> = ({
@@ -24,7 +24,7 @@ export const SuggestedPrompts: React.FC<SuggestedPromptsProps> = ({
           {exampleQuestions.map((item) => (
             <button
               key={item.id}
-              onClick={() => onSelectQuery(item.question)}
+              onClick={() => onSelectQuery(item.question,null,false)}
               className="w-full flex items-center justify-between py-3 text-left text-xs sm:text-sm text-black/70 dark:text-gray-300 dark:hover:text-white hover:bg-gray-100 cursor-pointer dark:hover:bg-gray-800/40 px-2 rounded-lg transition-colors group border border-gray-300 dark:border-gray-800 mb-1"
             >
               <span className="group-hover:translate-x-1 transition-transform">

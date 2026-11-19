@@ -3,7 +3,7 @@ import { Bot, Laptop, Code, Leaf} from 'lucide-react';
 
 interface SuggestedPromptscard{
   prompts: SuggestedPrompt[];
-  onSelectQuery: (query: string) => void;
+  onSelectQuery: (query: string,file:File | null,searchWeb:boolean) => void;
 }
 
 function SuggestedCard({prompts,onSelectQuery}:SuggestedPromptscard) {
@@ -21,7 +21,7 @@ function SuggestedCard({prompts,onSelectQuery}:SuggestedPromptscard) {
         {prompts.map((prompt) => (
           <button
             key={prompt.id}
-            onClick={() => onSelectQuery(prompt.query)}
+            onClick={() => onSelectQuery(prompt.query,null,false)}
             className="flex items-center gap-3 p-3 rounded-xl dark:bg-[#121829] border border-gray-200 dark:border-gray-800/80 dark:hover:border-gray-700 hover:bg-gray-100 dark:hover:bg-[#161f33] transition-all text-left group shadow-sm cursor-pointer"
           >
             <div className="w-8 h-8 rounded-lg bg-indigo-100/50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex items-center justify-center shrink-0 group-hover:scale-108 transition-transform">
