@@ -105,7 +105,7 @@ export default function research() {
     setCurrentResearch(null);
   };
 
-  console.log("CurrentResearch :",currentResearch)
+  //console.log("CurrentResearch :",currentResearch)
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-gray-100 transition-colors duration-200">

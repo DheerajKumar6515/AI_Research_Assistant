@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -69,7 +68,7 @@ export default function ResearchHero() {
     if (!query.trim()) return;
 
     // Connect this to your /api/research endpoint.
-    console.log("Research query:", query);
+    //console.log("Research query:", query);
   };
 
   return (
@@ -157,7 +156,7 @@ export default function ResearchHero() {
                 />
               </div>
 
-              <Link href="/research"
+              <Link href="/signup"
                 type="submit"
                 className="group cursor-pointer flex items-center justify-center gap-3 rounded-xl bg-linear-to-r from-blue-500 to-violet-600 px-7 py-4 font-semibold text-white shadow-lg shadow-blue-500/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-500/30 active:scale-95"
               >

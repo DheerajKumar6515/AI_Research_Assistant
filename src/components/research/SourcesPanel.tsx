@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { ResearchApiResponse } from "@/types/research";
 import Markdown from "react-markdown";
-import { ExternalLink, Layers, Copy, Download } from "lucide-react";
+import { ExternalLink, Layers, Copy, Download, Share2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { div } from "framer-motion/client";
 
 interface SourcesPanelProps {
   currentResearch: ResearchApiResponse | null;
@@ -77,6 +76,40 @@ ${research.sources
     toast.success("Research downloaded successfully!");
   };
 
+  const handleShareResearch = async () => {
+    const research = currentResearch?.data;
+
+    if (!research) {
+      toast.error("No research available to share.");
+      return;
+    }
+
+    const sourceText = research.sources
+      .map((source, index) => `${index + 1}. ${source.title}\n${source.url}`)
+      .join("\n\n");
+
+    const shareText = `${research.answer}\n\nSources:\n\n${sourceText}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "AI Research Assistant - Research",
+          text: shareText,
+        });
+      } else {
+        await navigator.clipboard.writeText(shareText);
+        toast.success("Research copied! You can share it now.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      }
+
+      console.error("Share error:", error);
+      toast.error("Unable to share research.");
+    }
+  };
+
   return (
     <aside className="w-80 dark:bg-[#0d1322] border-l border-gray-300 flex flex-col h-screen select-none shrink-0 p-2">
       {/* Panel Top Header */}
@@ -124,7 +157,7 @@ ${research.sources
             <button
               onClick={handleCopyAnswer}
               disabled={!currentResearch?.data?.answer}
-              className=" text-xs py-1 rounded-lg cursor-pointer border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className=" text-xs py-1 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Copy className="w-3.5 h-3.5" />
             </button>
@@ -133,10 +166,20 @@ ${research.sources
             <button
               onClick={handleDownloadAnswer}
               disabled={!currentResearch?.data}
-              className="flex items-center justify-center cursor-pointer text-xs rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center justify-center cursor-pointer text-xs rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
             </button>
+
+            {/* share button */}
+            <button
+              onClick={handleShareResearch}
+             disabled={!currentResearch?.data}
+              className="flex items-center text-xs py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+            </button>
+
           </div>
         ) : (
           ""
