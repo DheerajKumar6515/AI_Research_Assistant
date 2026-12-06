@@ -48,6 +48,7 @@ const itemVariants = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false); 
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -87,9 +88,28 @@ export default function LoginPage() {
   }
 };
 
-  const handleGoogleLogin = () => {
-    toast.info("Google login will be connected next.");
-  };
+ const handleGoogleLogin = async () => {
+  setIsGoogleLoading(true);
+
+  try {
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+
+    if (error) {
+      toast.error(error.message);
+      setIsGoogleLoading(false);
+    }
+  } catch {
+    toast.error("Unable to connect with Google. Please try again.");
+    setIsGoogleLoading(false);
+  }
+};
 
   return (
     <main className="min-h-screen overflow-hidden bg-linear-to-br from-blue-50 via-white to-violet-100 text-slate-900">
@@ -100,7 +120,7 @@ export default function LoginPage() {
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="relative flex flex-col justify-between overflow-hidden px-6 py-10 sm:px-12 lg:px-16"
+          className="relative flex flex-col justify-between overflow-hidden px-6 py-10 sm:px-12 lg:px-9 lg:py-3"
         >
           {/* Background Effects */}
           <div className="absolute -left-32 top-40 h-80 w-80 rounded-full bg-blue-200/40 blur-3xl" />
@@ -132,12 +152,12 @@ export default function LoginPage() {
           >
             <h1 className="max-w-xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl xl:text-6xl">
               Welcome Back
-              <span className="mt-2 block bg-linear-to-r from-blue-500 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="mt-0 block bg-linear-to-r from-blue-500 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
                 to Smarter Research
               </span>
             </h1>
 
-            <p className="mt-6 max-w-lg text-base leading-8 text-slate-600 sm:text-lg">
+            <p className="mt-2 max-w-lg text-base leading-6 text-slate-600 sm:text-base">
               Access real-time information, intelligent analysis, and powerful
               research tools powered by Google Search and Gemini.
             </p>
@@ -404,7 +424,7 @@ export default function LoginPage() {
                 <LogIn size={19} />
                {isLoading ? "Signing In..." : "Sign In"}
 
-               {!isLoading && <ArrowRight size={18} />}
+               {/* {!isLoading && <ArrowRight size={18} />} */}
               </motion.button>
             </form>
 
@@ -420,14 +440,16 @@ export default function LoginPage() {
             {/* Google Login */}
             <motion.button
               type="button"
-              onClick={handleGoogleLogin}
+              // disabled={isGoogleLoading}
+
+              //onClick={handleGoogleLogin}
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.97 }}
               transition={{ duration: 0.2 }}
               className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-slate-200 py-4 font-medium transition hover:border-blue-300 hover:bg-blue-50"
             >
               <span className="text-xl font-bold text-blue-600">G</span>
-              Continue with Google
+             {isGoogleLoading ? "Connecting..." : "Continue with Google"}
             </motion.button>
 
             {/* Terms */}

@@ -13,6 +13,7 @@ import {
   Globe,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 
 interface SidebarProps {
   onSelectSearch: (search: RecentSearchItem) => void;
@@ -59,25 +60,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation Links */}
       <div className="px-3 py-2 space-y-1 text-sm font-medium text-gray-400">
-        <button
+        <Link href="/research"
           onClick={onNewChat}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors text-indigo-400 bg-indigo-500/10 cursor-pointer"
         >
           <Home className="w-4 h-4 text-indigo-400" />
           <span>Home</span>
-        </button>
-        <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors cursor-pointer">
+        </Link>
+        <Link href="/history" className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors cursor-pointer">
           <MessageSquare className="w-4 h-4" />
           <span>Chat History</span>
-        </button>
-        <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors cursor-pointer">
+        </Link>
+        <Link href="/savedResults" className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors cursor-pointer">
           <Bookmark className="w-4 h-4" />
           <span>Saved Results</span>
-        </button>
-        <button className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors cursor-pointer">
+        </Link>
+        <Link href="/settings" className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-800/60 hover:text-gray-200 transition-colors cursor-pointer">
           <Settings className="w-4 h-4" />
           <span>Settings</span>
-        </button>
+        </Link>
       </div>
 
       {/* Recent Searches List */}
@@ -101,9 +102,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="space-y-1">
           {recentSearches.length > 0 ? (
             recentSearches.map((search, idx) => (
-              <div className="flex items-center justify-between">
+              <div key={search.id} className="flex items-center justify-between">
                 <button
-                  key={search.id}
                   onClick={() => onSelectSearch(search)}
                   className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-gray-300 hover:bg-gray-800/50 hover:text-white transition-colors truncate group cursor-pointer"
                 >

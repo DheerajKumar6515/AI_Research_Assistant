@@ -1,6 +1,7 @@
 "use client";
 import Split from "react-split";
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
+import { Bookmark, BookmarkCheck, Loader2 } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { SearchInput } from "@/components/research/SearchInput";
@@ -11,30 +12,27 @@ import {
   useRecentSearchStore,
   type RecentSearchItem,
 } from "@/store/recent-search-store";
+import {userdetailStore} from "@/store/user-detail-store"
 import { ResearchApiResponse } from "@/types/research";
 import SuggestedCard from "@/components/research/SuggestedCard";
+import {useThemeStore} from '@/store/theme-store';
 import { toast } from "react-toastify";
 
 export default function research() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const {userName}=userdetailStore()
+  const { theme, toggleTheme } = useThemeStore();
   const { addRecentSearch } = useRecentSearchStore();
   const [currentResearch, setCurrentResearch] =
     useState<ResearchApiResponse | null>(null);
+
+  const [currentQuery, setCurrentQuery] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
   // Toggle theme state and update root HTML element classes
-  const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    if (nextTheme === "dark") {
-      document.documentElement.classList.add("dark");
-      //  document.documentElement.classList.remove('light');
-    } else {
-      // document.documentElement.classList.add('light');
-      document.documentElement.classList.remove("dark");
-    }
-  };
+  useEffect(() => {
+  document.documentElement.classList.toggle("dark", theme === "dark");
+}, [theme]);
 
   // Handle user executing a search query
   const handleSearch = async (
@@ -81,9 +79,13 @@ export default function research() {
 
       // Save successful research result
       setCurrentResearch(result);
+      setCurrentQuery(query);
+
 
       // Update recent searches
       addRecentSearch(query, result.data);
+
+
     } catch (error) {
       console.error("Fetch error:", error);
       toast.error("Something went wrong. Please try again.");
@@ -98,14 +100,15 @@ export default function research() {
       success: true,
       data: search.data,
     });
+    setCurrentQuery(search.query);
   };
 
   // Reset view for "New Chat"
   const handleNewChat = () => {
     setCurrentResearch(null);
+    setCurrentQuery("");
   };
 
-  //console.log("CurrentResearch :",currentResearch)
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-gray-100 transition-colors duration-200">
@@ -117,7 +120,6 @@ export default function research() {
 
       <div className="flex-1 flex flex-col h-screen">
         <Header
-          userName="Dheeraj Kumar"
           theme={theme}
           onToggleTheme={toggleTheme}
           setIsSidebarOpen={setIsSidebarOpen}
@@ -135,7 +137,7 @@ export default function research() {
             <div className="space-y-6 pt-4">
               <div>
                 <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                  Good morning, Dheeraj <span className="text-2xl">👋</span>
+                  Good morning, {userName} <span className="text-2xl">👋</span>
                 </h2>
                 <p className="text-[13px] font-sans font-medium text-slate-600 dark:text-gray-400 mt-1">
                   Ask anything, and I&apos;ll search the web to give you the
@@ -154,10 +156,11 @@ export default function research() {
                 exampleQuestions={mockExampleQuestions}
                 onSelectQuery={handleSearch}
               />
+
             </div>
           </main>
 
-          <SourcesPanel currentResearch={currentResearch} />
+          <SourcesPanel currentResearch={currentResearch}   currentQuery={currentQuery}/>
         </Split>
       </div>
     </div>

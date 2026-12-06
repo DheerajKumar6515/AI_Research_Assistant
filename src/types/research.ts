@@ -1,4 +1,3 @@
-
 /*
  * @file research.ts
  * @description Type definitions for research results, sources, and prompts.
@@ -36,6 +35,7 @@ export interface ResearchSource {
   id?:number,
   title: string;
   url: string;
+  snippet?: string;
 }
 
 export interface ResearchData {
@@ -48,4 +48,14 @@ export interface ResearchApiResponse {
   success: boolean;
   data?: ResearchData;
   message?: string;
+}
+
+export interface SavedResult {
+  id: string;
+  user_id: string;
+  query: string;
+  answer: string;
+  sources: ResearchSource[];
+  search_queries: string[];
+  created_at: string;
 }

@@ -1,17 +1,30 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ResearchApiResponse } from "@/types/research";
 import Markdown from "react-markdown";
-import { ExternalLink, Layers, Copy, Download, Share2 } from "lucide-react";
+import {
+  ExternalLink,
+  Layers,
+  Copy,
+  Download,
+  Share2,
+  Bookmark,
+  BookmarkCheck,
+  Loader2,
+} from "lucide-react";
 import { toast } from "react-toastify";
 
 interface SourcesPanelProps {
   currentResearch: ResearchApiResponse | null;
+  currentQuery: string;
 }
 
 export const SourcesPanel: React.FC<SourcesPanelProps> = ({
   currentResearch,
+  currentQuery,
 }) => {
   const [activeTab, setActiveTab] = useState<"Summary" | "Sources">("Summary");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
   const getDomain = (url: string) => {
     try {
@@ -110,6 +123,49 @@ ${research.sources
     }
   };
 
+  const handleSaveResult = async () => {
+    if (!currentResearch?.data || !currentQuery || isSaving || isSaved) {
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      const response = await fetch("/api/saved-results", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: currentQuery,
+          answer: currentResearch.data.answer,
+          sources: currentResearch.data.sources,
+          searchQueries: currentResearch.data.searchQueries,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        toast.error(result.message || "Unable to save research.");
+        return;
+      }
+
+      setIsSaved(true);
+      toast.success("Research saved successfully!");
+    } catch (error) {
+      console.error("Saved Result Error:", error);
+      toast.error("Something went wrong while saving research.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    setIsSaved(false);
+  }, [currentQuery]);
+
   return (
     <aside className="w-80 dark:bg-[#0d1322] border-l border-gray-300 flex flex-col h-screen select-none shrink-0 p-2">
       {/* Panel Top Header */}
@@ -153,7 +209,24 @@ ${research.sources
       <div className="relative p-1.5 mt-2 border overflow-y-scroll scrollbar-none rounded-lg border-gray-400/30 shadow">
         {/*copy button */}
         {activeTab === "Summary" ? (
-          <div className="absolute z-50 top-0 right-0 flex gap-1 px-1 ">
+          <div className="absolute z-50 top-0 right-0 flex gap-1 px-4 ">
+            {/* Bookmark button */}
+            <button
+              onClick={handleSaveResult}
+              disabled={!currentResearch?.data || isSaving || isSaved}
+              title={isSaved ? "Saved" : "Save Result"}
+              aria-label={isSaved ? "Research saved" : "Save research"}
+              className="flex items-center justify-center p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {isSaving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : isSaved ? (
+                <BookmarkCheck className="w-3.5 h-3.5 cursor-pointer text-emerald-500" />
+              ) : (
+                <Bookmark className="w-3.5 h-3.5 cursor-pointer" />
+              )}
+            </button>
+
             <button
               onClick={handleCopyAnswer}
               disabled={!currentResearch?.data?.answer}
@@ -174,7 +247,7 @@ ${research.sources
             {/* share button */}
             <button
               onClick={handleShareResearch}
-             disabled={!currentResearch?.data}
+              disabled={!currentResearch?.data}
               className="flex items-center text-xs py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -186,15 +259,15 @@ ${research.sources
         )}
 
         {/*Search result answer */}
-        <div className=" overflow-y-scroll scroll-smooth max-h-132 h-auto">
+        <div className=" overflow-y-scroll scroll-smooth max-h-138 h-auto">
           {/*search result */}
           <div
-            className={`z-0 text-sm tracking-wide text-black/70 dark:text-gray-400 ${activeTab === "Sources" ? "hidden" : "block"}`}
+            className={`z-0 text-sm tracking-wide text-black/60 dark:text-gray-400 ${activeTab === "Sources" ? "hidden" : "block pt-3"}`}
           >
             <Markdown>
               {currentResearch?.data
                 ? currentResearch.data.answer
-                : "search anything ?"}
+                : "search anythings ?"}
             </Markdown>
           </div>
         </div>
